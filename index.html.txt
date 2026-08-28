@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دعوة زفاف</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <style>
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: #f9f7f1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .card {
+            background: #ffffff;
+            padding: 35px 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+            text-align: center;
+            width: 100%;
+            max-width: 420px;
+            border: 2px solid #d4af37; /* إطار ذهبي */
+        }
+        .icon { font-size: 45px; margin-bottom: 10px; }
+        h1 { color: #2c3e50; font-size: 24px; margin-bottom: 8px; }
+        p { color: #555; font-size: 16px; line-height: 1.6; margin-bottom: 20px; }
+        .sender { 
+            font-weight: bold; 
+            color: #d4af37; 
+            font-size: 20px;
+            margin-bottom: 25px; 
+            display: block; 
+        }
+        .btn {
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-family: 'Tajawal', sans-serif;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 5px;
+            width: 45%;
+            color: white;
+            transition: 0.3s;
+        }
+        .btn-accept { background-color: #27ae60; }
+        .btn-accept:hover { background-color: #219150; }
+        .btn-decline { background-color: #e74c3c; }
+        .btn-decline:hover { background-color: #c0392b; }
+        
+        .btn-download {
+            background-color: #d4af37;
+            width: 100%;
+            margin-top: 15px;
+            color: #fff;
+        }
+        .btn-download:hover { background-color: #b5952f; }
+
+        #location-screen, #decline-screen, #loading-screen { display: none; }
+        
+        .map-link {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 12px 20px;
+            background-color: #2c3e50;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            width: 85%;
+            font-weight: bold;
+        }
+        canvas {
+            border: 2px solid #d4af37;
+            border-radius: 10px;
+            padding: 10px;
+            background: white;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <div id="invite-screen">
+            <div class="icon">💍🕊️</div>
+            <h1>مرحباً، <span id="guest-name">ضيفنا الكريم</span></h1>
+            <p>تتشرف عائلتنا بدعوتكم لحضور حفل زفاف ابننا وتناول طعام العشاء. حضوركم يضيء فرحتنا ويكمل سعادتنا.</p>
+            <span class="sender">الداعي: أحمد السيد</span>
+            
+            <div>
+                <button class="btn btn-accept" onclick="submitRSVP('أقبل')">أقبل الدعوة</button>
+                <button class="btn btn-decline" onclick="submitRSVP('أعتذر')">أعتذر</button>
+            </div>
+        </div>
+
+        <div id="loading-screen">
+            <p style="font-weight: bold; color: #2c3e50;">جاري تسجيل ردك...</p>
+        </div>
+
+        <div id="location-screen">
+            <div class="icon">🎉</div>
+            <h1>أسعدتنا موافقتك!</h1>
+            <p>نحن في انتظارك. إليك موقع قاعة الاحتفالات:</p>
+            <a href="https://maps.google.com" class="map-link" target="_blank">📍 افتح الموقع على الخريطة</a>
+            
+            <hr style="margin: 25px 0; border: 0; border-top: 1px solid #eee;">
+            
+            <p style="font-weight: bold; color: #2c3e50; margin-bottom: 5px;">بطاقة الدخول الخاصة بك:</p>
+            <p style="font-size: 13px; color: #777;">(يرجى إبراز هذا الرمز عند باب القاعة)</p>
+            
+            <canvas id="qr-code-canvas"></canvas>
+            
+            <button class="btn btn-download" onclick="downloadQR()">⬇️ حفظ الباركود كصورة</button>
+        </div>
+
+        <div id="decline-screen">
+            <div class="icon">🤍</div>
+            <h1>شكراً لك</h1>
+            <p>قدرنا ظروفك، ونتمنى أن نراك في أفراح ومناسبات قادمة إن شاء الله.</p>
+        </div>
+    </div>
+
+    <script>
+        // قراءة الاسم من الرابط
+        const urlParams = new URLSearchParams(window.location.search);
+        const guestName = urlParams.get('name') || 'ضيفنا الكريم';
+        document.getElementById('guest-name').innerText = guestName;
+
+        // ⚠️ ضع رابط Google Apps Script الخاص بك هنا بين علامتي التنصيص ⚠️
+        const scriptURL = 'اhttps://script.google.com/macros/s/AKfycbwiLWvqkgkt_-H29Y_xQRha-1ZK3Q8hs8_fV_05CjbS_EjNtDEji6rMokfKue0hvGaxKQ/exec';
+
+        function submitRSVP(status) {
+            document.getElementById('invite-screen').style.display = 'none';
+            document.getElementById('loading-screen').style.display = 'block';
+
+            fetch(scriptURL + '?name=' + encodeURIComponent(guestName) + '&status=' + encodeURIComponent(status), {
+                method: 'GET',
+                mode: 'no-cors'
+            })
+            .then(() => {
+                document.getElementById('loading-screen').style.display = 'none';
+                
+                if(status === 'أقبل') {
+                    new QRious({
+                        element: document.getElementById('qr-code-canvas'),
+                        value: "الاسم: " + guestName + " | الحالة: حضور حفل الزفاف مؤكد",
+                        size: 180,
+                        background: 'white',
+                        foreground: 'black'
+                    });
+                    
+                    document.getElementById('location-screen').style.display = 'block';
+                } else {
+                    document.getElementById('decline-screen').style.display = 'block';
+                }
+            })
+            .catch(error => {
+                alert('حدث خطأ في الاتصال، يرجى المحاولة مرة أخرى.');
+                document.getElementById('loading-screen').style.display = 'none';
+                document.getElementById('invite-screen').style.display = 'block';
+            });
+        }
+
+        function downloadQR() {
+            const canvas = document.getElementById('qr-code-canvas');
+            const url = canvas.toDataURL("image/png");
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = "بطاقة_دخول_" + guestName + ".png";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>
